@@ -1,157 +1,50 @@
-# Swift Configuration
+# swift-configuration
 
-[![](https://img.shields.io/badge/docc-read_documentation-blue)](https://swiftpackageindex.com/apple/swift-configuration/documentation)
-[![](https://img.shields.io/github/v/release/apple/swift-configuration)](https://github.com/apple/swift-configuration/releases)
-[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fapple%2Fswift-configuration%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/apple/swift-configuration)
-[![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fapple%2Fswift-configuration%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/apple/swift-configuration)
+Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
 
-A Swift library for reading configuration in applications and libraries.
+A fork of `apple/swift-configuration`. Not affiliated with `apple`.
 
-- 📚 **Documentation** is available on the [Swift Package Index](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration).
-- 💻 **Examples** are available [just below](#Examples), in the [Examples](Examples/) directory, and on the [Example use cases](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/example-use-cases) page.
-- 📺 **Video** introduction is available [on YouTube](https://www.youtube.com/watch?v=I3lYW6OEyIs).
-- 🚀 **Contributions** are welcome, please see [CONTRIBUTING.md](CONTRIBUTING.md).
-- 🪪 **License** is Apache 2.0, repeated in [LICENSE](LICENSE.txt).
-- 🔒 **Security** issues should be reported via the process in [SECURITY.md](SECURITY.md).
+The API of Apple's [swift-configuration](https://github.com/apple/swift-configuration) 1.6.0, over rule.codes' packages. Code written against Apple's library builds against this one when its manifest changes the lines below. The modules are still `Configuration` and `ConfigurationTesting`, and Apple's tests pass against it, unchanged.
 
-## Overview
+## What gives what
 
-Swift Configuration defines an abstraction layer between configuration [readers](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/configreader) and [providers](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/configprovider).
+| Apple's library uses | What gives it here |
+|---|---|
+| Yams for YAML files | the fork [jpsim-Yams](https://github.com/rule-forks/jpsim-Yams) |
+| `DequeModule` of swift-collections | rule.codes' [deque](https://github.com/rule-codes/deque) |
+| swift-system, swift-log, swift-metrics, swift-service-lifecycle, swift-async-algorithms | the forks of them in rule-forks |
 
-Applications and libraries _read_ configuration through a consistent API, while the actual _provider_ is set up once at the application's entry point.
+The reader, its keys and values, the providers and the access reporters are Apple's code: they are this library's own model. JSON files, property lists, dotenv files, command line arguments and Base64 are still read as Apple's library reads them, with Foundation and Apple's code; rule.codes' parsers are not under them yet.
 
-## Examples
-
-Swift Configuration allows you to combine multiple providers in a hierarchy, where values from higher-priority sources override those from lower-priority ones.
-
-For example, if you have a default configuration in JSON:
-```json
-{
-  "http": {
-    "timeout": 30
-  }
-}
-```
-And want to be able to provide an override for that using an environment variable:
-
-```env
-# Environment variables:
-HTTP_TIMEOUT=15
-```
-
-The example code below creates the two relevant providers, and resolves them in the order you list:
+## Use it
 
 ```swift
-let config = ConfigReader(providers: [
-    EnvironmentVariablesProvider(),
-    try await FileProvider<JSONSnapshot>(filePath: "/etc/config.json")
-])
-let httpTimeout = config.int(forKey: "http.timeout", default: 60)
-print(httpTimeout) // prints 15
-```
+// Apple's package
+.package(url: "https://github.com/apple/swift-configuration", from: "1.6.0")
+.product(name: "Configuration", package: "swift-configuration")
 
-The resolved configuration value is `15` from the environment variable. Without the environment variable, it would use `30` from the JSON file.
-If both sources are unavailable, the fallback default of `60` is returned.
-
-> Tip: More example use cases are described in [example use cases](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/example-use-cases), and complete working examples are available in the [Examples](Examples/) directory.
-
-## Quick start
-
-Add the dependency to your `Package.swift`:
-
-```swift
-.package(url: "https://github.com/apple/swift-configuration", from: "1.0.0")
-```
-
-Add the library dependency to your target:
-
-```swift
+// This fork
+.package(url: "https://github.com/rule-forks/swift-configuration", branch: "main")
 .product(name: "Configuration", package: "swift-configuration")
 ```
 
-Import and use in your code:
+On Apple platforms the manifest also declares at least version 27 for each platform it builds for, because this package does:
 
 ```swift
-import Configuration
-
-let config = ConfigReader(provider: EnvironmentVariablesProvider())
-let httpTimeout = config.int(forKey: "http.timeout", default: 60)
-print("The HTTP timeout is: \(httpTimeout)")
+platforms: [.macOS("27.0"), .iOS("27.0")]
 ```
 
-## Getting started guides
-- [Configuring applications](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/configuring-applications)
-- [Configuring libraries](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/configuring-libraries)
-- [Migrating to Swift Configuration](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/migrating-to-swift-configuration)
+The `package:` name stays, because SwiftPM names a package by the last part of its URL. Where another dependency still takes `https://github.com/apple/swift-configuration`, the root package also sets a mirror for each form of the address:
 
-For more, check out the full [documentation](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration).
-
-## Package traits
-
-This package offers additional integrations you can enable using [package traits](https://docs.swift.org/latest/documentation/packagemanagerdocs/addingdependencies/#Packages-with-Traits).
-To enable an additional trait on the package, update the package dependency:
-
-```diff
-.package(
-    url: "https://github.com/apple/swift-configuration",
-    from: "1.0.0",
-+   traits: [.defaults, "YAML"]
-)
+```sh
+swift package config set-mirror --original https://github.com/apple/swift-configuration --mirror https://github.com/rule-forks/swift-configuration
+swift package config set-mirror --original https://github.com/apple/swift-configuration.git --mirror https://github.com/rule-forks/swift-configuration
 ```
 
-Available traits:
-- **`JSON`** (default): Adds support for `FileProvider<JSONSnapshot>`, a `ConfigProvider` for reading JSON files.
-- **`Logging`** (opt-in): Adds support for `AccessLogger`, a way to emit access events into a `SwiftLog.Logger`.
-- **`Reloading`** (opt-in): Adds support for auto-reloading variants of file providers, such as `ReloadingFileProvider<JSONSnapshot>` (when `JSON` is enabled), `ReloadingFileProvider<YAMLSnapshot>` (when `YAML` is enabled), and `ReloadingFileProvider<PropertyListSnapshot>` (when `PropertyList` is enabled).
-- **`CommandLineArguments`** (opt-in): Adds support for `CommandLineArgumentsProvider` for parsing command line arguments.
-- **`YAML`** (opt-in): Adds support for `FileProvider<YAMLSnapshot>`, a `ConfigProvider` for reading YAML files.
-- **`PropertyList`** (opt-in): Adds support for `FileProvider<PropertyListSnapshot>`, a `ConfigProvider` for reading property list files.
+The traits are Apple's: `JSON` (on by default), `Logging`, `Reloading`, `CommandLineArguments`, `YAML` and `PropertyList`.
 
-## Supported platforms and minimum versions
+Name the branch `main`: there are no version tags until rule.codes' packages have theirs.
 
-The library is supported on Apple platforms, Linux, Windows, and Android.
+## License
 
-- macOS 15+
-- iOS 18+
-- tvOS 18+
-- watchOS 11+
-- visionOS 2+
-- Linux
-- Windows
-- Android API 28+
-
-## Configuration providers
-
-### Built-in providers
-
-The library includes comprehensive built-in provider support:
-
-- Environment variables: [`EnvironmentVariablesProvider`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/environmentvariablesprovider)
-- Command-line arguments: [`CommandLineArgumentsProvider`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/commandlineargumentsprovider)
-- JSON file: [`FileProvider<JSONSnapshot>`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/fileprovider) and [`ReloadingFileProvider<JSONSnapshot>`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/reloadingfileprovider)
-- YAML file: [`FileProvider<YAMLSnapshot>`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/fileprovider) and [`ReloadingFileProvider<YAMLSnapshot>`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/reloadingfileprovider)
-- Property list file: [`FileProvider<PropertyListSnapshot>`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/fileprovider) and [`ReloadingFileProvider<PropertyListSnapshot>`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/reloadingfileprovider)
-- Directory of files: [`DirectoryFilesProvider`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/directoryfilesprovider)
-- In-memory: [`InMemoryProvider`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/inmemoryprovider) and [`MutableInMemoryProvider`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/mutableinmemoryprovider)
-- Key transforming: [`KeyMappingProvider`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/keymappingprovider)
-
-### Community providers
-
-- TOML file: [mattt/swift-configuration-toml](https://github.com/mattt/swift-configuration-toml)
-- AWS Secrets Manager: [songshift/swift-configuration-aws](https://github.com/songshift/swift-configuration-aws)
-
-You can also implement a custom [`ConfigProvider`](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/configprovider) for specialized configuration formats and sources.
-
-## Key features
-- [3 access patterns: synchronous, asynchronous, and watching](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration#Three-access-patterns)
-- [Provider hierarchy](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration#Provider-hierarchy)
-- [Hot reloading/watching value updates](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration#Hot-reloading)
-- [Namespacing and scoped readers](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration#Namespacing-and-scoped-readers)
-- [Debugging and troubleshooting](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration#Debugging-and-troubleshooting)
-- [Redaction of secrets](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration/handling-secrets-correctly)
-- [Consistent snapshots](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration#Consistent-snapshots)
-- [Custom key syntax](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration#Custom-key-syntax)
-
-## Documentation
-
-Comprehensive documentation is hosted on the [Swift Package Index](https://swiftpackageindex.com/apple/swift-configuration/documentation/configuration).
+This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, tests, documentation and the code marked above as Apple's are Apple's and the SwiftConfiguration project authors', under the Apache 2.0 licence in `LICENSE-APACHE`, with their notice in `NOTICE`. Each file that comes from the upstream keeps its header, and a changed one says so.

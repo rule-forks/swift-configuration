@@ -287,7 +287,7 @@ extension ConfigContent {
         case .bool(let bool):
             return "\(bool)"
         case .bytes(let bytes):
-            return Base64.encoded(bytes)
+            return Data(bytes).base64EncodedString()
         case .stringArray(let array):
             return array.joined(separator: ",")
         case .intArray(let array):
@@ -297,7 +297,7 @@ extension ConfigContent {
         case .boolArray(let array):
             return array.map(\.description).joined(separator: ",")
         case .byteChunkArray(let array):
-            return array.map { Base64.encoded($0) }.joined(separator: ",")
+            return array.map { Data($0).base64EncodedString() }.joined(separator: ",")
         }
     }
 }
