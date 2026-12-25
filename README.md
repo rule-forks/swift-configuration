@@ -40,6 +40,12 @@ The traits are Apple's: `JSON` (on by default), `Logging`, `Reloading`, `Command
 
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs.
 
+## What is kept from Apple's
+
+- `Sources/Configuration`: the reader, providers, keys, access reporters and parsers are this library's own model; rule.codes' parsers are not under them yet.
+- `Sources/ConfigurationTesting`: the tests of a provider are part of that model.
+- `Sources/ConfigurationTestingInternal`: support for Apple's own tests.
+
 ## License
 
 This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, tests, documentation and the code marked above as Apple's are Apple's and the SwiftConfiguration project authors', under the Apache 2.0 licence in `LICENSE-APACHE`, with their notice in `NOTICE`. Each file that comes from the upstream keeps its header, and a changed one says so.
