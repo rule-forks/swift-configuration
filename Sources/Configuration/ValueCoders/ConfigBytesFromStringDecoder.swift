@@ -64,10 +64,7 @@ public struct ConfigBytesFromBase64StringDecoder: Sendable {
 extension ConfigBytesFromBase64StringDecoder: ConfigBytesFromStringDecoder {
     // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
     public func decode(_ value: String) -> [UInt8]? {
-        guard let data = Data(base64Encoded: value) else {
-            return nil
-        }
-        return Array(data)
+        Base64.decoded(value)
     }
 }
 

@@ -1,86 +1,49 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 
 import PackageDescription
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
-
-let defaultTraits: Set<String> = [
-    "JSON"
-]
-
-var traits: Set<Trait> = [
-    .trait(
-        name: "Logging",
-        description: "Adds support for swift-log integration."
-    ),
-    .trait(
-        name: "JSON",
-        description: "Adds support for parsing JSON configuration files."
-    ),
-    .trait(
-        name: "Reloading",
-        description:
-            "Adds support for reloading built-in provider variants, such as ReloadingFileProvider.",
-        enabledTraits: [
-            "Logging"
-        ]
-    ),
-    .trait(
-        name: "CommandLineArguments",
-        description: "Adds support for parsing command line arguments."
-    ),
-    .trait(
-        name: "YAML",
-        description: "Adds support for parsing YAML configuration files."
-    ),
-    .trait(
-        name: "PropertyList",
-        description: "Adds support for parsing property list configuration files."
-    ),
-]
-
-// Workaround to ensure that all traits are included in documentation. Swift Package Index adds
-// SPI_GENERATE_DOCS (https://github.com/SwiftPackageIndex/SwiftPackageIndex-Server/issues/2336)
-// when building documentation, so only tweak the default traits in this condition.
-let spiGenerateDocs = ProcessInfo.processInfo.environment["SPI_GENERATE_DOCS"] != nil
-
-// Conditionally add the swift-docc plugin only when previewing docs locally.
-// Preview with:
-// ```
-// SWIFT_PREVIEW_DOCS=1 swift package --disable-sandbox preview-documentation --target Configuration
-// ```
-let previewDocs = ProcessInfo.processInfo.environment["SWIFT_PREVIEW_DOCS"] != nil
-
-// Enable all traits for other CI actions.
-let enableAllTraitsExplicit = ProcessInfo.processInfo.environment["ENABLE_ALL_TRAITS"] != nil
-
-let enableAllTraits = spiGenerateDocs || previewDocs || enableAllTraitsExplicit
-let addDoccPlugin = previewDocs || spiGenerateDocs
-let enableAllCIFlags = enableAllTraitsExplicit
-
-traits.insert(
-    .default(
-        enabledTraits: enableAllTraits ? Set(traits.map(\.name)) : defaultTraits
-    ),
-)
-
 let package = Package(
     name: "swift-configuration",
+    platforms: [
+        .macOS(.v27),
+        .iOS(.v27),
+        .tvOS(.v27),
+        .watchOS(.v27),
+        .visionOS(.v27),
+    ],
     products: [
         .library(name: "Configuration", targets: ["Configuration"]),
         .library(name: "ConfigurationTesting", targets: ["ConfigurationTesting"]),
     ],
-    traits: traits,
+    traits: [
+        .trait(name: "Logging", description: "Adds support for swift-log integration."),
+        .trait(name: "JSON", description: "Adds support for parsing JSON configuration files."),
+        .trait(
+            name: "Reloading",
+            description: "Adds support for reloading built-in provider variants, such as ReloadingFileProvider.",
+            enabledTraits: ["Logging"]
+        ),
+        .trait(name: "CommandLineArguments", description: "Adds support for parsing command line arguments."),
+        .trait(name: "YAML", description: "Adds support for parsing YAML configuration files."),
+        .trait(name: "PropertyList", description: "Adds support for parsing property list configuration files."),
+        .default(enabledTraits: ["JSON"]),
+    ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-system", from: "1.5.0"),
-        .package(url: "https://github.com/apple/swift-collections", from: "1.3.0"),
-        .package(url: "https://github.com/swift-server/swift-service-lifecycle", from: "2.8.0"),
-        .package(url: "https://github.com/apple/swift-log", from: "1.6.3"),
-        .package(url: "https://github.com/apple/swift-metrics", from: "2.7.0"),
-        .package(url: "https://github.com/jpsim/Yams", "5.4.0"..<"7.0.0"),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Ring", "Sharing"]),
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/deque", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-4648", branch: "main"),
+        .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(url: "https://github.com/rule-codes/link", branch: "main"),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main"),
+        .package(url: "https://github.com/rule-codes/plist", branch: "main"),
+        .package(url: "https://github.com/rule-codes/storage", branch: "main"),
+        .package(url: "https://github.com/rule-codes/store", branch: "main"),
+        .package(url: "https://github.com/rule-forks/jpsim-Yams", branch: "main"),
+        .package(url: "https://github.com/rule-forks/swift-async-algorithms", branch: "main"),
+        .package(url: "https://github.com/rule-forks/swift-log", branch: "main"),
+        .package(url: "https://github.com/rule-forks/swift-metrics", branch: "main"),
+        .package(url: "https://github.com/rule-forks/swift-server-swift-service-lifecycle", branch: "main"),
+        .package(url: "https://github.com/rule-forks/swift-system", branch: "main"),
     ],
     targets: [
 
@@ -93,9 +56,22 @@ let package = Package(
                     package: "swift-system"
                 ),
                 .product(
-                    name: "DequeModule",
-                    package: "swift-collections"
+                    name: "AsyncAlgorithms",
+                    package: "swift-async-algorithms",
+                    condition: .when(traits: ["Reloading"])
                 ),
+                .product(name: "Deque", package: "deque"),
+                .product(name: "Link", package: "link"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Ring", package: "buffer"),
+                .product(name: "Buffer Sharing", package: "buffer"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Store", package: "store"),
+                .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["JSON"])),
+                .product(name: "Plist", package: "plist", condition: .when(traits: ["PropertyList"])),
                 .product(
                     name: "Logging",
                     package: "swift-log",
@@ -108,17 +84,17 @@ let package = Package(
                 ),
                 .product(
                     name: "ServiceLifecycle",
-                    package: "swift-service-lifecycle",
+                    package: "swift-server-swift-service-lifecycle",
                     condition: .when(traits: ["Reloading"])
                 ),
                 .product(
                     name: "UnixSignals",
-                    package: "swift-service-lifecycle",
+                    package: "swift-server-swift-service-lifecycle",
                     condition: .when(traits: ["Reloading"])
                 ),
                 .product(
                     name: "Yams",
-                    package: "Yams",
+                    package: "jpsim-Yams",
                     condition: .when(traits: ["YAML"])
                 ),
             ],
@@ -135,6 +111,7 @@ let package = Package(
                 "Configuration",
                 "ConfigurationTestingInternal",
                 "ConfigurationTesting",
+                .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
                 .product(
                     name: "MetricsTestKit",
                     package: "swift-metrics",
@@ -177,16 +154,16 @@ let package = Package(
             name: "ConfigurationTestingInternal",
             dependencies: [
                 "Configuration",
-                .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
+                .product(name: "ServiceLifecycle", package: "swift-server-swift-service-lifecycle"),
             ]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v6]
 )
 
 for target in package.targets {
     var settings = target.swiftSettings ?? []
 
-    // https://github.com/apple/swift-evolution/blob/main/proposals/0335-existential-any.md
     // Require `any` for existential types.
     settings.append(.enableUpcomingFeature("ExistentialAny"))
 
@@ -205,16 +182,5 @@ for target in package.targets {
         )
     )
 
-    if enableAllCIFlags {
-        // Ensure all public types are explicitly annotated as Sendable or not Sendable.
-        settings.append(.unsafeFlags(["-Xfrontend", "-require-explicit-sendable"]))
-    }
-
     target.swiftSettings = settings
-}
-
-if addDoccPlugin {
-    package.dependencies.append(
-        .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.0.0")
-    )
 }

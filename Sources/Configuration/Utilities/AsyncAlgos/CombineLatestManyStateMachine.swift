@@ -23,8 +23,10 @@
 //===----------------------------------------------------------------------===//
 
 // Vendored copy of https://github.com/apple/swift-async-algorithms/pull/360
+// Changed by rule.codes: the buffer is the queue of rule.codes' deque.
 
-import DequeModule
+import Deque
+import Link
 
 /// State machine for combine latest.
 @available(Configuration 1.0, *)
@@ -52,7 +54,7 @@ struct CombineLatestManyStateMachine<Element: Sendable, Failure: Error>: Sendabl
         case waitingForDemand(
             task: Task<Void, Never>,
             upstreams: ([Upstream]),
-            buffer: Deque<[Element]>
+            buffer: ElementQueue<[Element]>
         )
 
         /// The state while we are consuming the upstream and waiting until we get a result from all upstreams.
@@ -60,11 +62,11 @@ struct CombineLatestManyStateMachine<Element: Sendable, Failure: Error>: Sendabl
             task: Task<Void, Never>,
             upstreams: ([Upstream]),
             downstreamContinuation: DownstreamContinuation,
-            buffer: Deque<[Element]>
+            buffer: ElementQueue<[Element]>
         )
 
         case upstreamsFinished(
-            buffer: Deque<[Element]>
+            buffer: ElementQueue<[Element]>
         )
 
         case upstreamThrew(
@@ -242,7 +244,7 @@ struct CombineLatestManyStateMachine<Element: Sendable, Failure: Error>: Sendabl
             self.state = .modifying
 
             upstreamValues[baseIndex] = value
-            buffer.append(upstreamValues)
+            buffer.push(upstreamValues, to: .back)
             upstreams[baseIndex].element = value
 
             self.state = .waitingForDemand(
@@ -551,7 +553,7 @@ struct CombineLatestManyStateMachine<Element: Sendable, Failure: Error>: Sendabl
             // If not we have to transition to combining and need to resume all upstream continuations now
             self.state = .modifying
 
-            guard let element = buffer.popFirst() else {
+            guard let element = buffer.pop(from: .front) else {
                 let upstreamContinuations = upstreams.map(\.continuation).compactMap { $0 }
                 for index in 0..<upstreams.count {
                     upstreams[index].continuation = nil
@@ -582,7 +584,7 @@ struct CombineLatestManyStateMachine<Element: Sendable, Failure: Error>: Sendabl
         case .upstreamsFinished(var buffer):
             self.state = .modifying
 
-            guard let element = buffer.popFirst() else {
+            guard let element = buffer.pop(from: .front) else {
                 self.state = .finished
 
                 return .resumeDownstreamContinuationWithNil(continuation)

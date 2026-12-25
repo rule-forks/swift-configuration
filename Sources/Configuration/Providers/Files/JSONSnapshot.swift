@@ -16,7 +16,7 @@
 
 import SystemPackage
 
-// Needs full Foundation for JSONSerialization.
+// Needs full Foundation for NSNull.
 import Foundation
 
 /// A snapshot of configuration values parsed from JSON data.
@@ -331,7 +331,7 @@ public struct JSONSnapshot {
 extension JSONSnapshot: FileConfigSnapshot {
     // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
     public init(data: RawSpan, providerName: String, parsingOptions: ParsingOptions) throws {
-        guard let parsedDictionary = try JSONSerialization.jsonObject(with: Data(data)) as? [String: any Sendable]
+        guard let parsedDictionary = try JSONObject.parsed(data) as? [String: any Sendable]
         else {
             throw JSONSnapshot.JSONConfigError.topLevelJSONValueIsNotObject
         }

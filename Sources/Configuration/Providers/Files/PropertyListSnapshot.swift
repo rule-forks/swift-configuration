@@ -14,7 +14,7 @@
 
 #if PropertyList
 
-// Needs full Foundation for PropertyListSerialization.
+// Needs full Foundation for NSNumber.
 import Foundation
 #if canImport(CoreFoundation)
 import CoreFoundation
@@ -321,14 +321,7 @@ public struct PropertyListSnapshot {
 extension PropertyListSnapshot: FileConfigSnapshot {
     // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
     public init(data: RawSpan, providerName: String, parsingOptions: ParsingOptions) throws {
-        let plistData = data.withUnsafeBytes { buffer in
-            Data(buffer)
-        }
-        guard
-            let parsedDictionary = try PropertyListSerialization.propertyList(
-                from: plistData,
-                format: nil
-            ) as? [String: any Sendable]
+        guard let parsedDictionary = try PropertyListObject.parsed(data) as? [String: any Sendable]
         else {
             throw PlistConfigError.topLevelPlistValueIsNotDictionary
         }
