@@ -100,9 +100,9 @@ let package = Package(
         .testTarget(
             name: "ConfigurationTests",
             dependencies: [
-                "Configuration",
-                "ConfigurationTestingInternal",
-                "ConfigurationTesting",
+                .target(name: "Configuration"),
+                .target(name: "ConfigurationTestingInternal"),
+                .target(name: "ConfigurationTesting"),
                 .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
                 .product(
                     name: "MetricsTestKit",
@@ -136,8 +136,8 @@ let package = Package(
         .target(
             name: "ConfigurationTesting",
             dependencies: [
-                "Configuration",
-                "ConfigurationTestingInternal",
+                .target(name: "Configuration"),
+                .target(name: "ConfigurationTestingInternal"),
             ]
         ),
 
@@ -145,7 +145,7 @@ let package = Package(
         .target(
             name: "ConfigurationTestingInternal",
             dependencies: [
-                "Configuration",
+                .target(name: "Configuration"),
                 .product(name: "ServiceLifecycle", package: "swift-server-swift-service-lifecycle"),
             ]
         ),
