@@ -34,12 +34,7 @@ On Apple platforms the manifest also declares at least version 27 for each platf
 platforms: [.macOS("27.0"), .iOS("27.0")]
 ```
 
-The `package:` name stays, because SwiftPM names a package by the last part of its URL. Where another dependency still takes `https://github.com/apple/swift-configuration`, the root package also sets a mirror for each form of the address:
-
-```sh
-swift package config set-mirror --original https://github.com/apple/swift-configuration --mirror https://github.com/rule-forks/swift-configuration
-swift package config set-mirror --original https://github.com/apple/swift-configuration.git --mirror https://github.com/rule-forks/swift-configuration
-```
+The `package:` name stays, because SwiftPM names a package by the last part of its URL. A scratch package on Linux with Swift 6.4.4 proved these lines on 25 December 2026. Where another dependency still takes Apple's package, the root package needs a SwiftPM mirror from Apple's address to this one; that case is not proven yet.
 
 The traits are Apple's: `JSON` (on by default), `Logging`, `Reloading`, `CommandLineArguments`, `YAML` and `PropertyList`.
 
