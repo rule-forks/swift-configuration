@@ -13,8 +13,21 @@ The API of Apple's [swift-configuration](https://github.com/apple/swift-configur
 | Yams for YAML files | the fork [jpsim-Yams](https://github.com/rule-forks/jpsim-Yams) |
 | `DequeModule` of swift-collections | rule.codes' [deque](https://github.com/rule-codes/deque) |
 | swift-system, swift-log, swift-metrics, swift-service-lifecycle, swift-async-algorithms | the forks of them in rule-forks |
+| `JSONSerialization` for JSON files | rule.codes' [json](https://github.com/rule-codes/json) |
+| Foundation's Base64 | rule.codes' [ietf-rfc-4648](https://github.com/rule-codes/ietf-rfc-4648) |
 
-The reader, its keys and values, the providers and the access reporters are Apple's code: they are this library's own model. JSON files, property lists, dotenv files, command line arguments and Base64 are still read as Apple's library reads them, with Foundation and Apple's code; rule.codes' parsers are not under them yet.
+The reader, its keys and values, the providers and the access reporters are Apple's code: they are this library's own model. Property lists, dotenv files and command line arguments are still read as Apple's library reads them, with Foundation and Apple's code.
+
+`Tests/Same Input` gives Apple's library and this one the same generated JSON files, property lists and Base64 texts, and compares what they read.
+
+## What differs from apple/swift-configuration
+
+- input `another encoding`: a JSON file in UTF-16 or UTF-32 is refused. RFC 8259 section 8.1 requires UTF-8. A UTF-8 byte order mark is still ignored.
+- input `a trailing comma`: a JSON object or array with a comma before its end is refused, as RFC 8259 sections 4 and 5 give no such form.
+- input `padding out of place`: Base64 with `=` where RFC 4648 section 4 puts none, such as `AQID=` or `AB=C`, is refused, as text and as a string of a file read for bytes.
+- input `more digits than a Double holds`: a JSON number is rounded to the nearest `Double`. Foundation on Linux gives the one beside it for some long numbers, such as `0.1000000000000000055511151231257827`.
+- input `a number too large for a Double`: a file with a number such as `1e400` is refused, as RFC 8259 section 6 allows, also where a later member of the same name replaces it.
+- input `another message`: where both libraries refuse an input, the words of the error differ.
 
 ## Use it
 
@@ -42,7 +55,8 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 
 ## What is kept from Apple's
 
-- `Sources/Configuration`: the reader, providers, keys, access reporters and parsers are this library's own model; rule.codes' parsers are not under them yet.
+- `Sources/Configuration`: the reader, providers, keys, access reporters and the dotenv, command line and YAML handling are this library's own model.
+- `Sources/Configuration/Providers/Files/PropertyListSnapshot.swift`: Foundation still reads property lists, because rule.codes' [plist](https://github.com/rule-codes/plist) does not read every file it reads yet.
 - `Sources/ConfigurationTesting`: the tests of a provider are part of that model.
 - `Sources/ConfigurationTestingInternal`: support for Apple's own tests.
 

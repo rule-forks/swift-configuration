@@ -28,8 +28,11 @@ let package = Package(
         .default(enabledTraits: ["JSON"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Ring", "Sharing"]),
         .package(url: "https://github.com/rule-codes/deque", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-4648", branch: "main"),
+        .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/link", branch: "main"),
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
         .package(url: "https://github.com/rule-codes/storage", branch: "main"),
@@ -57,6 +60,9 @@ let package = Package(
                     condition: .when(traits: ["Reloading"])
                 ),
                 .product(name: "Deque", package: "deque"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["JSON"])),
                 .product(name: "Link", package: "link"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Ring", package: "buffer"),
