@@ -1,6 +1,10 @@
 import Configuration
 import Foundation
 
+#if canImport(FoundationXML)
+    import FoundationXML
+#endif
+
 // The fork and Apple's library read the same JSON file, property list or Base64 text, and every value
 // that a secrets specifier sees, every lookup and every description is compared.
 
@@ -8,6 +12,8 @@ struct Document {
     enum Kind: String { case json, xml, binary, base64 }
     var kind: Kind
     var bytes: [UInt8]
+    /// The bytes before they were damaged.
+    var whole: [UInt8]?
 }
 
 // MARK: - What a reading gives
@@ -257,11 +263,16 @@ func xmlDocument(_ random: inout Random) -> Document {
     var bytes = Array(text.utf8)
     if random.chance(4) { bytes = [0xEF, 0xBB, 0xBF] + bytes }
     if random.chance(2) { bytes = Array(text.replacingOccurrences(of: "UTF-8", with: "UTF-16").data(using: .utf16)!) }
-    if random.chance(8) { bytes = broken(bytes, &random) }
+    var whole: [UInt8]?
+    if random.chance(8) {
+        whole = bytes
+        bytes = broken(bytes, &random)
+    }
     if random.chance(2) {
+        whole = nil
         bytes = Array(random.pick(["{a = b;}", "{ a = (1, 2); }", "\"a\" = \"b\";", "a = 1;", "{}", "(a)", ""]).utf8)
     }
-    return Document(kind: .xml, bytes: bytes)
+    return Document(kind: .xml, bytes: bytes, whole: whole)
 }
 
 enum Item {
@@ -360,6 +371,12 @@ func binary(_ root: Item) -> [UInt8] {
 
 func binaryDocument(_ random: inout Random) -> Document {
     var bytes = binary(random.chance(4) ? binaryValue(&random, 2) : binaryDictionary(&random, 0))
+    // A file with no reference in it, whose size of a reference is any byte.
+    if random.chance(1) {
+        bytes = binary(.dictionary([]))
+        bytes[bytes.count - 25] = random.pick([0, 9, 123])
+    }
+    if random.chance(2) { bytes[7] = random.pick(Array("1256A".utf8)) }
     if random.chance(8) { bytes = broken(bytes, &random) }
     return Document(kind: .binary, bytes: bytes)
 }
@@ -503,6 +520,81 @@ func withoutAnOverflow(_ document: Document) -> Document {
     return result
 }
 
+/// An XML property list in UTF-8 with its text changed.
+func inXML(_ document: Document, _ change: (String) -> String) -> Document {
+    guard document.kind == .xml, let text = String(validating: document.bytes, as: UTF8.self) else { return document }
+    var result = document
+    result.bytes = Array(change(text).utf8)
+    return result
+}
+
+/// A damaged file that is no longer XML, as it was before the damage.
+func withoutDamageToTheXML(_ document: Document) -> Document {
+    let parser = XMLParser(data: Data(document.bytes))
+    // Its answer alone is not enough: on Linux it reads over some errors and only records them.
+    guard document.kind == .xml, let whole = document.whole, !parser.parse() || parser.parserError != nil else {
+        return document
+    }
+    var result = document
+    result.bytes = whole
+    return result
+}
+
+/// A binary property list whose size of an object reference no reader can use, with the size it had.
+func withAReferenceSize(_ document: Document) -> Document {
+    guard document.kind == .binary, document.bytes.count > 40 else { return document }
+    var result = document
+    let place = result.bytes.count - 25
+    if !(1...8).contains(result.bytes[place]) { result.bytes[place] = 2 }
+    return result
+}
+
+func withoutCarriageReturns(_ document: Document) -> Document {
+    inXML(document) { $0.replacingOccurrences(of: "\r\n", with: "\n") }
+}
+
+func withAWholeDeclaration(_ document: Document) -> Document {
+    inXML(document) { text in
+        guard let start = text.range(of: "<?xml"), let end = text.range(of: "?>"), start.lowerBound < end.lowerBound
+        else { return text }
+        return text.replacingCharacters(in: start.lowerBound..<end.upperBound, with: declaration)
+    }
+}
+
+func withoutWhatFollows(_ document: Document) -> Document {
+    inXML(document) { text in
+        guard let end = text.range(of: "</plist>") else { return text }
+        return String(text[..<end.upperBound])
+    }
+}
+
+func withoutComments(_ document: Document) -> Document {
+    inXML(document) { $0.replacingOccurrences(of: "<!--.*?-->", with: "", options: .regularExpression) }
+}
+
+func withAnEndTagForEmptyData(_ document: Document) -> Document {
+    inXML(document) { $0.replacingOccurrences(of: "<data/>", with: "<data></data>") }
+}
+
+func isBase64(_ text: Substring) -> Bool {
+    let body = text.filter { !$0.isWhitespace }
+    let padding = body.reversed().prefix { $0 == "=" }.count
+    return body.count % 4 == 0 && padding <= 2
+        && body.dropLast(padding).allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "+" || $0 == "/") }
+}
+
+/// Each `<data>` whose text RFC 4648 does not give, with a text that it does.
+func withBase64Data(_ document: Document) -> Document {
+    inXML(document) { text in
+        var parts = text.components(separatedBy: "<data>")
+        for index in parts.indices.dropFirst() {
+            guard let end = parts[index].range(of: "</data>"), !isBase64(parts[index][..<end.lowerBound]) else { continue }
+            parts[index] = "AQID" + parts[index][end.lowerBound...]
+        }
+        return parts.joined(separator: "<data>")
+    }
+}
+
 Same(
     make: { random in
         switch random.number(0...9) {
@@ -516,11 +608,19 @@ Same(
         "\(document.kind.rawValue) \(String(decoding: document.bytes, as: UTF8.self).debugDescription) \(document.bytes.prefix(64))"
     },
     causes: [
+        ("damage that leaves no XML", withoutDamageToTheXML),
         ("another encoding", inUTF8),
         ("a trailing comma", withoutTrailingCommas),
         ("padding out of place", withPaddingInPlace),
         ("more digits than a Double holds", withTheDigitsOfADouble),
         ("a number too large for a Double", withoutAnOverflow),
+        ("a CR LF line break", withoutCarriageReturns),
+        ("a damaged XML declaration", withAWholeDeclaration),
+        ("content after the plist element", withoutWhatFollows),
+        ("a comment inside a value", withoutComments),
+        ("an empty data tag", withAnEndTagForEmptyData),
+        ("data that is not Base64", withBase64Data),
+        ("an object reference of no size", withAReferenceSize),
     ],
     operations: [("read", { document in try read(document) })]
 ).run()

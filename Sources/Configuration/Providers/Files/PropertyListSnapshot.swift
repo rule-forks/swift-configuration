@@ -10,7 +10,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 //
-// Modified by rule.codes: Base64 is written by rule.codes' coder.
+// Modified by rule.codes: property lists are read and Base64 is written by rule.codes' coders.
 //
 // ===----------------------------------------------------------------------===//
 
@@ -305,14 +305,11 @@
     extension PropertyListSnapshot: FileConfigSnapshot {
         // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
         public init(data: RawSpan, providerName: String, parsingOptions: ParsingOptions) throws {
-            let plistData = data.withUnsafeBytes { buffer in
-                Data(buffer)
+            let bytes = data.withUnsafeBytes { buffer in
+                [UInt8](buffer)
             }
             guard
-                let parsedDictionary = try PropertyListSerialization.propertyList(
-                    from: plistData,
-                    format: nil
-                ) as? [String: any Sendable]
+                let parsedDictionary = try PropertyListObject.parse(bytes) as? [String: any Sendable]
             else {
                 throw PlistConfigError.topLevelPlistValueIsNotDictionary
             }

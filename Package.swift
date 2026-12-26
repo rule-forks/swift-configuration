@@ -35,6 +35,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/link", branch: "main"),
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
+        .package(url: "https://github.com/rule-codes/plist", branch: "main"),
         .package(url: "https://github.com/rule-codes/storage", branch: "main"),
         .package(url: "https://github.com/rule-codes/store", branch: "main"),
         .package(url: "https://github.com/rule-forks/jpsim-Yams", branch: "main"),
@@ -68,6 +69,7 @@ let package = Package(
                 .product(name: "Buffer Ring", package: "buffer"),
                 .product(name: "Buffer Sharing", package: "buffer"),
                 .product(name: "Memory", package: "memory"),
+                .product(name: "Plist", package: "plist", condition: .when(traits: ["PropertyList"])),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Store", package: "store"),
                 .product(

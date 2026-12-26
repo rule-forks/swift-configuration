@@ -14,9 +14,10 @@ The API of Apple's [swift-configuration](https://github.com/apple/swift-configur
 | `DequeModule` of swift-collections | rule.codes' [deque](https://github.com/rule-codes/deque) |
 | swift-system, swift-log, swift-metrics, swift-service-lifecycle, swift-async-algorithms | the forks of them in rule-forks |
 | `JSONSerialization` for JSON files | rule.codes' [json](https://github.com/rule-codes/json) |
+| `PropertyListSerialization` for property lists | rule.codes' [plist](https://github.com/rule-codes/plist) |
 | Foundation's Base64 | rule.codes' [ietf-rfc-4648](https://github.com/rule-codes/ietf-rfc-4648) |
 
-The reader, its keys and values, the providers and the access reporters are Apple's code: they are this library's own model. Property lists, dotenv files and command line arguments are still read as Apple's library reads them, with Foundation and Apple's code.
+The reader, its keys and values, the providers and the access reporters are Apple's code: they are this library's own model. Dotenv files and command line arguments are still read as Apple's library reads them, with Foundation and Apple's code.
 
 `Tests/Same Input` gives Apple's library and this one the same generated JSON files, property lists and Base64 texts, and compares what they read.
 
@@ -27,6 +28,14 @@ The reader, its keys and values, the providers and the access reporters are Appl
 - input `padding out of place`: Base64 with `=` where RFC 4648 section 4 puts none, such as `AQID=` or `AB=C`, is refused, as text and as a string of a file read for bytes.
 - input `more digits than a Double holds`: a JSON number is rounded to the nearest `Double`. Foundation on Linux gives the one beside it for some long numbers, such as `0.1000000000000000055511151231257827`.
 - input `a number too large for a Double`: a file with a number such as `1e400` is refused, as RFC 8259 section 6 allows, also where a later member of the same name replaces it.
+- input `a CR LF line break`: a property list in XML reads a CR LF line break in a text as a line feed, as XML 1.0 section 2.11 requires. Foundation on Linux keeps both.
+- input `a damaged XML declaration`: a property list with a declaration such as `encodin="UTF-8"` is refused, as XML 1.0 section 2.8 gives no such form.
+- input `content after the plist element`: text or a second element after `</plist>` is refused, as XML 1.0 section 2.1 allows one root element.
+- input `a comment inside a value`: a comment inside `<key>`, `<string>` or another value is read over, as XML 1.0 section 2.5 allows it. Foundation on Linux refuses the file.
+- input `an empty data tag`: `<data/>` is read as empty data, as XML 1.0 section 3.1 gives it the meaning of `<data></data>`. Foundation on Linux refuses it.
+- input `data that is not Base64`: `<data>` without its padding, with characters outside Base64 or with `=` inside is refused, as RFC 4648 sections 3.2 and 3.3 require. Foundation reads some of it by dropping what does not fit.
+- input `damage that leaves no XML`: a property list in XML that is not well formed, such as one with an end tag too many, a control character or bytes that are no UTF-8, is refused, as XML 1.0 sections 2.1, 2.2 and 4.3.3 require. Foundation on Linux reads some of them.
+- input `an object reference of no size`: a binary property list that gives the size of its object references as 0 or more than 8 bytes is refused, as no file can use such a size. Foundation reads one that holds no reference.
 - input `another message`: where both libraries refuse an input, the words of the error differ.
 
 ## Use it
@@ -56,7 +65,6 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 ## What is kept from Apple's
 
 - `Sources/Configuration`: the reader, providers, keys, access reporters and the dotenv, command line and YAML handling are this library's own model.
-- `Sources/Configuration/Providers/Files/PropertyListSnapshot.swift`: Foundation still reads property lists, because rule.codes' [plist](https://github.com/rule-codes/plist) does not read every file it reads yet.
 - `Sources/ConfigurationTesting`: the tests of a provider are part of that model.
 - `Sources/ConfigurationTestingInternal`: support for Apple's own tests.
 
