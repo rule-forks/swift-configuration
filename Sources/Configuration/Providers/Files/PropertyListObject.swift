@@ -22,8 +22,8 @@
 
     extension PropertyListObject {
 
-        static func parse(_ bytes: [UInt8]) throws -> any Sendable {
-            object(try Plist.parse(anyMinorVersion(bytes)).value)
+        static func parse(_ bytes: [UInt8]) throws -> Any {
+            object(try Plist.parse(anyMinorVersion(bytes)).value, keepsFirst: bytes.starts(with: "bplist".utf8))
         }
 
         private static func anyMinorVersion(_ bytes: [UInt8]) -> [UInt8] {
@@ -33,7 +33,7 @@
             return result
         }
 
-        private static func object(_ value: Plist.Value) -> any Sendable {
+        private static func object(_ value: Plist.Value, keepsFirst: Bool) -> Any {
             switch value {
             case .null:
                 return NSNull()
@@ -56,18 +56,27 @@
                 return string
 
             case .data(let bytes):
-                return Data(bytes)
+                #if canImport(Darwin)
+                    return NSData(data: Data(bytes))
+                #else
+                    return Data(bytes)
+                #endif
 
             case .date(let seconds):
                 return Date(timeIntervalSinceReferenceDate: seconds)
 
             case .array(let array):
-                return array.map { object($0) }
+                let elements = array.map { object($0, keepsFirst: keepsFirst) }
+                #if canImport(Darwin)
+                    return elements as NSArray
+                #else
+                    return elements
+                #endif
 
             case .dictionary(let members):
-                var dictionary: [String: any Sendable] = [:]
-                for member in members {
-                    dictionary[member.key] = object(member.value)
+                var dictionary: [String: Any] = [:]
+                for member in members where !keepsFirst || dictionary[member.key] == nil {
+                    dictionary[member.key] = object(member.value, keepsFirst: keepsFirst)
                 }
                 return dictionary
             }

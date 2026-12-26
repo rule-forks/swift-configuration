@@ -26,8 +26,7 @@ The reader, its keys and values, the providers and the access reporters are Appl
 - input `another encoding`: a JSON file in UTF-16 or UTF-32 is refused. RFC 8259 section 8.1 requires UTF-8. A UTF-8 byte order mark is still ignored.
 - input `a trailing comma`: a JSON object or array with a comma before its end is refused, as RFC 8259 sections 4 and 5 give no such form.
 - input `padding out of place`: Base64 with `=` where RFC 4648 section 4 puts none, such as `AQID=` or `AB=C`, is refused, as text and as a string of a file read for bytes.
-- input `more digits than a Double holds`: a JSON number is rounded to the nearest `Double`. Foundation on Linux gives the one beside it for some long numbers, such as `0.1000000000000000055511151231257827`.
-- input `a number too large for a Double`: a file with a number such as `1e400` is refused, as RFC 8259 section 6 allows, also where a later member of the same name replaces it.
+- input `a number no Double holds`: a JSON number is rounded to the nearest `Double`, where Foundation gives the one beside it for some long numbers, such as `0.1000000000000000055511151231257827`. A file with a number too large for a `Double`, such as `1e400`, is refused, as RFC 8259 section 6 allows, also where a later member of the same name replaces it. Foundation on Linux reads that file.
 - input `a CR LF line break`: a property list in XML reads a CR LF line break in a text as a line feed, as XML 1.0 section 2.11 requires. Foundation on Linux keeps both.
 - input `a damaged XML declaration`: a property list with a declaration such as `encodin="UTF-8"` is refused, as XML 1.0 section 2.8 gives no such form.
 - input `content after the plist element`: text or a second element after `</plist>` is refused, as XML 1.0 section 2.1 allows one root element.

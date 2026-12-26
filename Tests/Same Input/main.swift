@@ -29,7 +29,7 @@ func describe(_ value: Any) -> String {
         return "{\(members.joined(separator: ", "))}"
     }
     if let array = value as? [Any] {
-        return "[\(array.map(describe).joined(separator: ", "))]"
+        return "(\(value)) [\(array.map(describe).joined(separator: ", "))]"
     }
     let casts = "S=\((value as? String).map { $0.debugDescription } ?? "-") I=\((value as? Int).map(String.init) ?? "-")"
         + " D=\((value as? Double).map(String.init(describing:)) ?? "-") B=\((value as? Bool).map(String.init(describing:)) ?? "-")"
@@ -315,7 +315,7 @@ func binaryDictionary(_ random: inout Random, _ depth: Int) -> Item {
     for _ in 0..<random.number(0...4) {
         let key = random.pick(keys)
         let value = binaryValue(&random, depth)
-        if !members.contains(where: { $0.0 == key }) { members.append((key, value)) }
+        if random.chance(20) || !members.contains(where: { $0.0 == key }) { members.append((key, value)) }
     }
     return .dictionary(members)
 }
@@ -470,8 +470,8 @@ func withPaddingInPlace(_ document: Document) -> Document {
     return result
 }
 
-/// Numbers with more digits than a `Double` holds, written with the digits it holds.
-func withTheDigitsOfADouble(_ document: Document) -> Document {
+/// Numbers with more digits than a `Double` holds, written with the digits it holds, and one too large made small.
+func withNumbersOfADouble(_ document: Document) -> Document {
     guard document.kind == .json else { return document }
     var result: [UInt8] = []
     var number: [UInt8] = []
@@ -479,7 +479,9 @@ func withTheDigitsOfADouble(_ document: Document) -> Document {
     var isEscaped = false
     func close() {
         let text = String(decoding: number, as: UTF8.self)
-        if number.count > 17, text.contains("."), !text.contains("e"), !text.contains("E"), let value = Double(text) {
+        if text == "1e400" {
+            result.append(UInt8(ascii: "1"))
+        } else if number.count > 17, text.contains("."), !text.contains("e"), !text.contains("E"), let value = Double(text) {
             result += Array(String(format: "%.15g", value).utf8)
         } else {
             result += number
@@ -509,15 +511,6 @@ func withTheDigitsOfADouble(_ document: Document) -> Document {
     var changed = document
     changed.bytes = result
     return changed
-}
-
-/// A number too large for a `Double`, made a small one.
-func withoutAnOverflow(_ document: Document) -> Document {
-    guard document.kind == .json else { return document }
-    let text = String(decoding: document.bytes, as: UTF8.self)
-    var result = document
-    result.bytes = Array(text.replacingOccurrences(of: "1e400", with: "1").utf8)
-    return result
 }
 
 /// An XML property list in UTF-8 with its text changed.
@@ -612,8 +605,7 @@ Same(
         ("another encoding", inUTF8),
         ("a trailing comma", withoutTrailingCommas),
         ("padding out of place", withPaddingInPlace),
-        ("more digits than a Double holds", withTheDigitsOfADouble),
-        ("a number too large for a Double", withoutAnOverflow),
+        ("a number no Double holds", withNumbersOfADouble),
         ("a CR LF line break", withoutCarriageReturns),
         ("a damaged XML declaration", withAWholeDeclaration),
         ("content after the plist element", withoutWhatFollows),
