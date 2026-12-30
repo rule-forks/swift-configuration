@@ -1,8 +1,8 @@
 # swift-configuration
 
-Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
+A fork of [apple/swift-configuration](https://github.com/apple/swift-configuration) 1.6.0: its API over rule.codes' packages. Not affiliated with apple.
 
-A fork of `apple/swift-configuration`. Not affiliated with `apple`.
+The original is the work of apple, under the Apache 2.0 licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-APACHE` and `NOTICE`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
 The API of Apple's [swift-configuration](https://github.com/apple/swift-configuration) 1.6.0, over rule.codes' packages. Code written against Apple's library builds against this one when its manifest changes the lines below. The modules are still `Configuration` and `ConfigurationTesting`, and Apple's tests pass against it, unchanged.
 
@@ -67,6 +67,11 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 - `Sources/ConfigurationTesting`: the tests of a provider are part of that model.
 - `Sources/ConfigurationTestingInternal`: support for Apple's own tests.
 
+## Notice
+
+The names, tests, documentation and the code marked above as Apple's are Apple's and the SwiftConfiguration project authors', under the Apache 2.0 licence in `LICENSE-APACHE`, with their notice in `NOTICE`. Each file that comes from the upstream keeps its header, and a changed one says so.
+
 ## License
 
-This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, tests, documentation and the code marked above as Apple's are Apple's and the SwiftConfiguration project authors', under the Apache 2.0 licence in `LICENSE-APACHE`, with their notice in `NOTICE`. Each file that comes from the upstream keeps its header, and a changed one says so.
+- rule.codes' own code: the AGPL 3.0 only (`LICENSE`), or the [commercial licence](https://rule.codes/licence), which is not on sale yet.
+- The original's code: the Apache 2.0 licence (`LICENSE-APACHE` and `NOTICE`).
